@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Feuille Étages" />
+<meta name="theme-color" content="#111827" />
+<title>Feuille d'Étage — Cloître Saint-Louis</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-2: #162032;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --border: rgba(255,255,255,0.12);
+    --accent: #38bdf8;
+
+    /* Couleurs demandées */
+    --c-none: #273244;
+    --c-none-txt: #e2e8f0;
+    --c-depart: #f472b6;       /* Rose : Départs */
+    --c-depart-bg: rgba(244,114,182,0.22);
+    --c-libre: #38bdf8;        /* Bleu : Libres propres */
+    --c-libre-bg: rgba(56,189,248,0.22);
+    --c-recouche: #4ade80;     /* Vert : Recouches */
+    --c-recouche-bg: rgba(74,222,128,0.22);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: 84px;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(15,23,42,0.96);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 12px;
+  }
+  .top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  h1 {
+    font-size: 16px;
+    margin: 0;
+    font-weight: 700;
+  }
+  .role-badge {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(56,189,248,0.18);
+    color: var(--accent);
+    border: 1px solid rgba(56,189,248,0.4);
+    font-weight: 600;
+  }
+  .controls-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+  }
+  input[type="date"], select, button, input[type="text"], input[type="password"], textarea {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 13px;
+  }
+  button {
+    cursor: pointer;
+    font-weight: 600;
+  }
+  button.primary {
+    background: var(--accent);
+    color: #082f49;
+    border: none;
+  }
+  button.danger {
+    background: rgba(248,113,113,0.18);
+    color: #fca5a5;
+    border-color: rgba(248,113,113,0.4);
+  }
+  .legend {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+    font-size: 12px;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .dot.rose { background: var(--c-depart); }
+  .dot.bleu { background: var(--c-libre); }
+  .dot.vert { background: var(--c-recouche); }
+
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 10px 12px 0;
+  }
+  .tab-btn {
+    padding: 10px;
+    border-radius: 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .tab-btn.active {
+    background: var(--accent);
+    color: #082f49;
+    border-color: var(--accent);
+  }
+
+  main { padding: 12px; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .zone-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 12px;
+  }
+  .zone-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .room-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .room-tile {
+    position: relative;
+    border-radius: 10px;
+    padding: 8px 6px;
+    min-height: 64px;
+    background: var(--c-none);
+    color: var(--c-none-txt);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+  }
+  .room-tile.st-depart {
+    background: var(--c-depart-bg);
+    border-color: var(--c-depart);
+    color: #fbcfe8;
+  }
+  .room-tile.st-libre {
+    background: var(--c-libre-bg);
+    border-color: var(--c-libre);
+    color: #bae6fd;
+  }
+  .room-tile.st-recouche {
+    background: var(--c-recouche-bg);
+    border-color: var(--c-recouche);
+    color: #bbf7d0;
+  }
+  .room-num { font-size: 15px; font-weight: 800; }
+  .room-status-lbl { font-size: 10px; opacity: 0.9; margin-top: 2px; }
+  .room-badges { font-size: 11px; margin-top: 3px; min-height: 14px; }
+  .room-done-x {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 34px;
+    font-weight: 900;
+    color: rgba(255,255,255,0.45);
+    pointer-events: none;
+  }
+  .room-tile.is-done .room-done-x { display: flex; }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .card h2 {
+    margin: 0 0 10px;
+    font-size: 15px;
+  }
+  .task-checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px 0;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .chip.active {
+    background: rgba(56,189,248,0.22);
+    border-color: var(--accent);
+    color: #e0f2fe;
+  }
+  .log-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .log-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+  .muted { color: var(--muted); font-size: 12px; }
+  .row-flex { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .grow { flex: 1; min-width: 140px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="top-row">
+    <h1>Feuille d'Étage — Cloître Saint-Louis</h1>
+    <span class="role-badge" id="adminBadge">Admin : Nicolas (maître du code)</span>
+  </div>
+  <div class="controls-row">
+    <input type="date" id="datePicker" />
+    <button id="btnNewDay">Nouvelle journée</button>
+    <button id="btnExportJson">Sauvegarder JSON</button>
+    <button id="btnImportJson">Importer</button>
+    <input type="file" id="importFileInput" accept=".json" style="display:none" />
+  </div>
+  <div class="legend">
+    <span class="pill"><span class="dot rose"></span> Rose = Départ</span>
+    <span class="pill"><span class="dot bleu"></span> Bleu = Libre propre</span>
+    <span class="pill"><span class="dot vert"></span> Vert = Recouche</span>
+    <span class="muted">Tap = changer couleur • Appui long = Fait (✓)</span>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" data-tab="feuille1">1. Feuille Couleurs</button>
+  <button class="tab-btn" data-tab="feuille2">2. Feuille Saisie & Tâches</button>
+</div>
+
+<main>
+  <!-- FEUILLE 1 : GRILLE COULEURS -->
+  <section id="feuille1" class="view active"></section>
+
+  <!-- FEUILLE 2 : SAISIE, TÂCHES & ASSAINISSEMENT -->
+  <section id="feuille2" class="view">
+    <div class="card">
+      <h2>Saisie rapide par chambre & tâches</h2>
+      <div class="row-flex">
+        <select id="roomSelect" class="grow"></select>
+        <button id="btnToggleDone">Marquer Fait / Non fait</button>
+      </div>
+      <div class="task-checks" id="standardTaskChips"></div>
+      <div class="row-flex">
+        <input type="text" id="roomNoteInput" class="grow" placeholder="Note chambre (ex. 13h, Javel, 2 lits...)" />
+        <button class="primary" id="btnSaveRoomNote">Enregistrer</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Ajouter une tâche / Assainissement</h2>
+      <div class="row-flex">
+        <input type="text" id="newCustomTaskInput" class="grow" placeholder="Ex. Assainir toutes les chambres, Laver les trucs..." />
+        <button id="btnAddCustomTask">Ajouter</button>
+      </div>
+      <div class="task-checks" id="customTaskChips"></div>
+      <div class="row-flex" style="margin-top:8px;">
+        <select id="sanitZoneSelect" class="grow"></select>
+        <button class="primary" id="btnApplySanitZone">Appliquer "Assainir" à la zone</button>
+        <button id="btnApplySanitAll">Toutes les chambres</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Journal séquentiel du jour (l'un après l'autre)</h2>
+      <div class="row-flex">
+        <input type="text" id="seqEntryInput" class="grow" placeholder="Écrire une action faite l'une après l'autre..." />
+        <button class="primary" id="btnAddSeq">Ajouter à la suite</button>
+      </div>
+      <div class="log-list" id="seqLogList"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const ZONES = [
+  { id: "rdc", name: "Rez-de-chaussée (001–014)", rooms: ["001","002","003","004","005","006","007","008","009","010","011","012","013","014"] },
+  { id: "chapelle", name: "Chapelle (109–115)", rooms: ["109","110","111","112","113","114","115"] },
+  { id: "e1_mod", name: "1er étage moderne (101–108)", rooms: ["101","102","103","104","105","106","107","108"] },
+  { id: "e1_anc", name: "1er étage ancien (116–129)", rooms: ["116","117","118","119","120","121","122","123","124","125","126","127","128","129"] },
+  { id: "e2_mod", name: "2e étage moderne (201–214)", rooms: ["201","202","203","204","205","206","207","208","209","210","211","212","213","214"] },
+  { id: "e2_anc", name: "2e étage ancien (216–227)", rooms: ["216","217","218","219","220","221","222","223","224","225","226","227"] },
+  { id: "s229", name: "Secteur 229–232", rooms: ["229","230","231","232"] },
+  { id: "e300", name: "300 (316–318)", rooms: ["316","317","318"] },
+  { id: "e400", name: "400 (420–427)", rooms: ["420","421","422","423","424","425","426","427"] }
+];
+
+const STATUS_CYCLE = ["none", "depart", "libre", "recouche"];
+const STATUS_LABEL = { none: "—", depart: "Départ", libre: "Libre propre", recouche: "Recouche" };
+const STD_TASKS = [
+  { key: "vitres", label: "🪟 Vitres" },
+  { key: "moquettes", label: "🧹 Moquettes" },
+  { key: "luminaires", label: "💡 Luminaires" },
+  { key: "assainir", label: "🧼 Assainir" }
+];
+
+const STORAGE_PREFIX = "csl_feuille_v3_";
+let currentDate = new Date().toISOString().slice(0, 10);
+
+function todayKey(d = currentDate) { return STORAGE_PREFIX + d; }
+function emptyDayData() {
+  return {
+    rooms: {},
+    customTasks: ["Assainir chambre", "Laver les trucs"],
+    seqLog: []
+  };
+}
+function loadDay(d = currentDate) {
+  try {
+    const raw = localStorage.getItem(todayKey(d));
+    if (!raw) return emptyDayData();
+    const parsed = JSON.parse(raw);
+    return { ...emptyDayData(), ...parsed, rooms: parsed.rooms || {}, customTasks: parsed.customTasks || ["Assainir chambre", "Laver les trucs"], seqLog: parsed.seqLog || [] };
+  } catch {
+    return emptyDayData();
+  }
+}
+function saveDay(data, d = currentDate) {
+  localStorage.setItem(todayKey(d), JSON.stringify(data));
+}
+function ensureRoom(data, num) {
+  if (!data.rooms[num]) {
+    data.rooms[num] = { status: "none", done: false, tasks: {}, custom: {}, note: "" };
+  }
+  return data.rooms[num];
+}
+
+function cycleRoomStatus(num) {
+  const data = loadDay();
+  const r = ensureRoom(data, num);
+  const idx = STATUS_CYCLE.indexOf(r.status);
+  r.status = STATUS_CYCLE[(idx + 1) % STATUS_CYCLE.length];
+  saveDay(data);
+  renderAll();
+}
+
+function toggleRoomDone(num) {
+  const data = loadDay();
+  const r = ensureRoom(data, num);
+  r.done = !r.done;
+  saveDay(data);
+  renderAll();
+}
+
+function renderFeuille1() {
+  const container = document.getElementById("feuille1");
+  const data = loadDay();
+  container.innerHTML = "";
+
+  ZONES.forEach(zone => {
+    const card = document.createElement("div");
+    card.className = "zone-card";
+    const title = document.createElement("div");
+    title.className = "zone-title";
+    title.innerHTML = `<span>${zone.name}</span><span>${zone.rooms.length} ch.</span>`;
+    card.appendChild(title);
+
+    const grid = document.createElement("div");
+    grid.className = "room-grid";
+
+    zone.rooms.forEach(num => {
+      const r = ensureRoom(data, num);
+      const tile = document.createElement("div");
+      tile.className = `room-tile st-${r.status} ${r.done ? "is-done" : ""}`;
+
+      const badges = [];
+      if (r.tasks?.vitres) badges.push("🪟");
+      if (r.tasks?.moquettes) badges.push("🧹");
+      if (r.tasks?.luminaires) badges.push("💡");
+      if (r.tasks?.assainir || r.custom?.["Assainir chambre"]) badges.push("🧼");
+      if (r.note) badges.push("📝");
+
+      tile.innerHTML = `
+        <div class="room-num">${num}</div>
+        <div class="room-status-lbl">${STATUS_LABEL[r.status]}</div>
+        <div class="room-badges">${badges.join(" ")}</div>
+        <div class="room-done-x">✕</div>
+      `;
+
+      let pressTimer = null;
+      let longPressed = false;
+
+      tile.addEventListener("pointerdown", () => {
+        longPressed = false;
+        pressTimer = setTimeout(() => {
+          longPressed = true;
+          toggleRoomDone(num);
+        }, 480);
+      });
+      tile.addEventListener("pointerup", () => {
+        clearTimeout(pressTimer);
+        if (!longPressed) cycleRoomStatus(num);
+      });
+      tile.addEventListener("pointerleave", () => clearTimeout(pressTimer));
+
+      grid.appendChild(tile);
+    });
+
+    card.appendChild(grid);
+    container.appendChild(card);
+  });
+}
+
+function renderFeuille2() {
+  const data = loadDay();
+  const roomSelect = document.getElementById("roomSelect");
+  const prevSelected = roomSelect.value;
+  roomSelect.innerHTML = "";
+  ZONES.forEach(z => {
+    z.rooms.forEach(num => {
+      const opt = document.createElement("option");
+      opt.value = num;
+      opt.textContent = `${num} — ${z.name}`;
+      roomSelect.appendChild(opt);
+    });
+  });
+  if (prevSelected) roomSelect.value = prevSelected;
+
+  const selectedNum = roomSelect.value;
+  const r = ensureRoom(data, selectedNum);
+
+  const stdChips = document.getElementById("standardTaskChips");
+  stdChips.innerHTML = "";
+  STD_TASKS.forEach(t => {
+    const active = !!r.tasks?.[t.key];
+    const el = document.createElement("span");
+    el.className = `chip ${active ? "active" : ""}`;
+    el.textContent = t.label;
+    el.onclick = () => {
+      const d = loadDay();
+      const rm = ensureRoom(d, selectedNum);
+      rm.tasks[t.key] = !rm.tasks[t.key];
+      saveDay(d);
+      renderAll();
+    };
+    stdChips.appendChild(el);
+  });
+
+  document.getElementById("roomNoteInput").value = r.note || "";
+
+  const customChips = document.getElementById("customTaskChips");
+  customChips.innerHTML = "";
+  data.customTasks.forEach(taskName => {
+    const active = !!r.custom?.[taskName];
+    const el = document.createElement("span");
+    el.className = `chip ${active ? "active" : ""}`;
+    el.textContent = taskName;
+    el.onclick = () => {
+      const d = loadDay();
+      const rm = ensureRoom(d, selectedNum);
+      rm.custom[taskName] = !rm.custom[taskName];
+      saveDay(d);
+      renderAll();
+    };
+    customChips.appendChild(el);
+  });
+
+  const sanitSelect = document.getElementById("sanitZoneSelect");
+  const prevZone = sanitSelect.value;
+  sanitSelect.innerHTML = "";
+  ZONES.forEach(z => {
+    const opt = document.createElement("option");
+    opt.value = z.id;
+    opt.textContent = z.name;
+    sanitSelect.appendChild(opt);
+  });
+  if (prevZone) sanitSelect.value = prevZone;
+
+  const logList = document.getElementById("seqLogList");
+  logList.innerHTML = "";
+  if (!data.seqLog.length) {
+    logList.innerHTML = `<div class="muted">Aucune entrée enregistrée pour cette date.</div>`;
+  } else {
+    data.seqLog.forEach((item, idx) => {
+      const row = document.createElement("div");
+      row.className = "log-item";
+      row.innerHTML = `<span><strong>${item.time}</strong> — ${item.text}</span><button class="danger" data-del="${idx}">✕</button>`;
+      row.querySelector("button").onclick = () => {
+        const d = loadDay();
+        d.seqLog.splice(idx, 1);
+        saveDay(d);
+        renderFeuille2();
+      };
+      logList.appendChild(row);
+    });
+  }
+}
+
+function renderAll() {
+  document.getElementById("datePicker").value = currentDate;
+  renderFeuille1();
+  renderFeuille2();
+}
+
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById(btn.dataset.tab).classList.add("active");
+  };
+});
+
+document.getElementById("datePicker").onchange = (e) => {
+  if (e.target.value) {
+    currentDate = e.target.value;
+    renderAll();
+  }
+};
+
+document.getElementById("roomSelect").onchange = () => renderFeuille2();
+
+document.getElementById("btnToggleDone").onclick = () => {
+  toggleRoomDone(document.getElementById("roomSelect").value);
+};
+
+document.getElementById("btnSaveRoomNote").onclick = () => {
+  const num = document.getElementById("roomSelect").value;
+  const note = document.getElementById("roomNoteInput").value.trim();
+  const d = loadDay();
+  const rm = ensureRoom(d, num);
+  rm.note = note;
+  saveDay(d);
+  renderAll();
+};
+
+document.getElementById("btnAddCustomTask").onclick = () => {
+  const input = document.getElementById("newCustomTaskInput");
+  const val = input.value.trim();
+  if (!val) return;
+  const d = loadDay();
+  if (!d.customTasks.includes(val)) d.customTasks.push(val);
+  input.value = "";
+  saveDay(d);
+  renderFeuille2();
+};
+
+document.getElementById("btnApplySanitZone").onclick = () => {
+  const zoneId = document.getElementById("sanitZoneSelect").value;
+  const zone = ZONES.find(z => z.id === zoneId);
+  if (!zone) return;
+  const d = loadDay();
+  zone.rooms.forEach(num => {
+    const rm = ensureRoom(d, num);
+    rm.tasks.assainir = true;
+  });
+  d.seqLog.push({ time: new Date().toTimeString().slice(0,5), text: `Assainissement appliqué à ${zone.name}` });
+  saveDay(d);
+  renderAll();
+};
+
+document.getElementById("btnApplySanitAll").onclick = () => {
+  const d = loadDay();
+  ZONES.forEach(z => z.rooms.forEach(num => {
+    const rm = ensureRoom(d, num);
+    rm.tasks.assainir = true;
+  }));
+  d.seqLog.push({ time: new Date().toTimeString().slice(0,5), text: "Assainissement appliqué à toutes les chambres" });
+  saveDay(d);
+  renderAll();
+};
+
+document.getElementById("btnAddSeq").onclick = () => {
+  const input = document.getElementById("seqEntryInput");
+  const txt = input.value.trim();
+  if (!txt) return;
+  const d = loadDay();
+  d.seqLog.push({ time: new Date().toTimeString().slice(0,5), text: txt });
+  input.value = "";
+  saveDay(d);
+  renderFeuille2();
+};
+
+document.getElementById("btnNewDay").onclick = () => {
+  const base = new Date(currentDate + "T12:00:00");
+  base.setDate(base.getDate() + 1);
+  currentDate = base.toISOString().slice(0, 10);
+  if (!localStorage.getItem(todayKey(currentDate))) {
+    saveDay(emptyDayData(), currentDate);
+  }
+  renderAll();
+};
+
+document.getElementById("btnExportJson").onclick = () => {
+  const payload = { date: currentDate, data: loadDay() };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `feuille-etage-${currentDate}.json`;
+  a.click();
+};
+
+document.getElementById("btnImportJson").onclick = () => {
+  document.getElementById("importFileInput").click();
+};
+
+document.getElementById("importFileInput").onchange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      const targetDate = parsed.date || currentDate;
+      const dayPayload = parsed.data || parsed;
+      currentDate = targetDate;
+      saveDay({ ...emptyDayData(), ...dayPayload }, targetDate);
+      renderAll();
+    } catch {
+      alert("Fichier JSON invalide.");
+    }
+  };
+  reader.readAsText(file);
+};
+
+renderAll();
+</script>
+</body>
+</html>
